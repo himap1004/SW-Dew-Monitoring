@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>배전반 결로감시 시스템</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Pretendard Font -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    
+    <style>
+        :root {
+            --status-normal: #28a745;
+            --status-warning: #ffc107;
+            --status-danger: #dc3545;
+        }
+        
+        .status-normal { color: var(--status-normal); }
+        .status-warning { color: var(--status-warning); }
+        .status-danger { color: var(--status-danger); }
+        
+        .status-bg-normal { background-color: var(--status-normal); }
+        .status-bg-warning { background-color: var(--status-warning); }
+        .status-bg-danger { background-color: var(--status-danger); }
+        
+        body {
+            font-family: 'Pretendard Variable', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', sans-serif;
+        }
+        
+        .card-header {
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        
+        .form-label {
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        
+        .form-text {
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+        }
+        
+        .status-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 10px;
+        }
+        
+        .alert-custom {
+            border-left: 5px solid;
+            border-radius: 0.375rem;
+        }
+        
+        .alert-custom.normal { border-left-color: var(--status-normal); }
+        .alert-custom.warning { border-left-color: var(--status-warning); }
+        .alert-custom.danger { border-left-color: var(--status-danger); }
+        
+        .progress-custom {
+            height: 25px;
+            border-radius: 0.375rem;
+        }
+        
+        .sensor-fusion {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 1px solid #dee2e6;
+        }
+        
+        .ml-prediction {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border: 1px solid #90caf9;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 800px;
+            margin: 20px 0;
+        }
+        
+        @media (max-width: 768px) {
+            .chart-container {
+                height: 600px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-light">
+    <!-- 네비게이션 바 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-shield-alt me-2"></i>
+                배전반 결로감시 시스템
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text">
+                    <i class="fas fa-clock me-1"></i>
+                    <span id="current-time"></span>
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid mt-4">
+        <!-- 입력 폼 섹션 -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-primary text-white">
+                        <i class="fas fa-thermometer-half me-2"></i>
+                        센서 입력 데이터
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <label for="temperature" class="form-label">온도 (T) [°C]</label>
+                                <input type="number" class="form-control" id="temperature" 
+                                       value="25" step="0.1" min="-40" max="80">
+                                <div class="form-text">현재 대기 온도</div>
+                            </div>
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                                        <label for="humidity" class="form-label">상대습도 (RH) [%]</label>
+                        <input type="number" class="form-control" id="humidity" 
+                               value="60" step="1" min="0" max="100">
+                        <div class="form-text">상대 습도 (0-100%)</div>
+                            </div>
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <label for="surfaceTemp" class="form-label">표면온도 (T_surface) [°C]</label>
+                                <input type="number" class="form-control" id="surfaceTemp" 
+                                       value="20" step="0.1" min="-40" max="80">
+                                <div class="form-text">배전반 표면 온도</div>
+                            </div>
+                            <div class="col-md-3 col-sm-6 mb-3">
+                                <label for="loadCurrent" class="form-label">부하전류 (I_load) [A]</label>
+                                <input type="number" class="form-control" id="loadCurrent" 
+                                       value="100" step="1" min="0" max="1000">
+                                <div class="form-text">부하 전류</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 계산 결과 및 상태 요약 -->
+        <div class="row mb-4">
+            <div class="col-lg-8 col-md-12 mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-info text-white">
+                        <i class="fas fa-calculator me-2"></i>
+                        결로 위험도 계산 결과
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="status-indicator" id="status-indicator"></span>
+                                    <h6 class="mb-0">현재 상태: <span id="current-status" class="fw-bold"></span></h6>
+                                </div>
+                                <div class="alert alert-custom" id="status-alert">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <span id="status-message"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">결로 위험도 (Δdp)</label>
+                                <div class="progress progress-custom mb-2">
+                                    <div class="progress-bar" id="delta-dp-progress" role="progressbar"></div>
+                                </div>
+                                <div class="form-text">
+                                    Δdp = <span id="delta-dp-value">0</span>°C 
+                                    (이슬점: <span id="dewpoint-value">0</span>°C)
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">결로 확률 (Pcond)</label>
+                                <div class="progress progress-custom mb-2">
+                                    <div class="progress-bar bg-warning" id="pcond-progress" role="progressbar"></div>
+                                </div>
+                                <div class="form-text">
+                                    Pcond = <span id="pcond-value">0</span>%
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">권장 조치사항</label>
+                                <div class="form-text" id="recommendation">
+                                    정상 상태입니다.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4 col-md-12 mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-success text-white">
+                        <i class="fas fa-chart-line me-2"></i>
+                        실시간 모니터링
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <small class="text-muted">마지막 업데이트</small>
+                            <div id="last-update" class="fw-bold">-</div>
+                        </div>
+                        <div class="mb-3">
+                            <small class="text-muted">센서 상태</small>
+                            <div class="d-flex justify-content-between">
+                                <span class="badge bg-success">온도</span>
+                                <span class="badge bg-success">습도</span>
+                                <span class="badge bg-success">표면온도</span>
+                                <span class="badge bg-success">부하전류</span>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <small class="text-muted">알람 상태</small>
+                            <div id="alarm-status" class="fw-bold text-success">정상</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 센서 융합 및 ML 예측 -->
+        <div class="row mb-4">
+            <div class="col-lg-6 col-md-12 mb-4">
+                <div class="card shadow-sm sensor-fusion">
+                    <div class="card-header bg-warning text-dark">
+                        <i class="fas fa-sensor me-2"></i>
+                        센서 융합 및 보정
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">센서 개수</label>
+                            <select class="form-select" id="sensor-count">
+                                <option value="1">1개</option>
+                                <option value="2">2개</option>
+                                <option value="3">3개</option>
+                                <option value="4">4개</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">보정 방법</label>
+                            <select class="form-select" id="calibration-method">
+                                <option value="average">가중평균</option>
+                                <option value="kalman">칼만필터</option>
+                                <option value="median">중간값</option>
+                            </select>
+                        </div>
+                        <div class="form-text" id="fusion-result">
+                            단일 센서 모드: 보정 없음
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6 col-md-12 mb-4">
+                <div class="card shadow-sm ml-prediction">
+                    <div class="card-header bg-info text-white">
+                        <i class="fas fa-brain me-2"></i>
+                        ML 기반 결로 확률 예측
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">예측 모델</label>
+                            <select class="form-select" id="ml-model">
+                                <option value="lightgbm">LightGBM</option>
+                                <option value="randomforest">Random Forest</option>
+                                <option value="neural">Neural Network</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">신뢰도</label>
+                            <div class="progress progress-custom mb-2">
+                                <div class="progress-bar bg-info" id="confidence-progress" role="progressbar"></div>
+                            </div>
+                            <div class="form-text">
+                                신뢰도: <span id="confidence-value">85</span>%
+                            </div>
+                        </div>
+                        <div class="form-text" id="ml-result">
+                            LightGBM 모델을 사용하여 결로 확률을 예측합니다.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 그래프 및 시각화 -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card shadow-sm">
+                                         <div class="card-header bg-secondary text-white">
+                         <i class="fas fa-chart-area me-2"></i>
+                         포화 수증기압 곡선 및 측정 위치
+                     </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="psychrometric-chart"></canvas>
+                        </div>
+                        <div class="row mt-3">
+                                                         <div class="col-md-4">
+                                 <small class="text-muted">현재 위치: </small>
+                                 <span class="fw-bold" id="current-position">T: 25°C, 절대습도: 60 g/m³</span>
+                             </div>
+                            <div class="col-md-4">
+                                <small class="text-muted">이슬점: </small>
+                                <span class="fw-bold" id="dewpoint-display">16.7°C</span>
+                            </div>
+                            <div class="col-md-4">
+                                <small class="text-muted">안전 마진: </small>
+                                <span class="fw-bold" id="safety-margin">8.3°C</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 알람 및 로그 -->
+        <div class="row mb-4">
+            <div class="col-lg-8 col-md-12 mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-danger text-white">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        알람 및 경고
+                    </div>
+                    <div class="card-body">
+                        <div id="alarm-container">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i>
+                                현재 알람이 없습니다.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-4 col-md-12 mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-dark text-white">
+                        <i class="fas fa-history me-2"></i>
+                        이벤트 로그
+                    </div>
+                    <div class="card-body">
+                        <div id="event-log" style="max-height: 300px; overflow-y: auto;">
+                            <div class="small text-muted">로그가 없습니다.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 알람 모달 -->
+    <div class="modal fade" id="alarmModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        결로 위험 경고
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-danger">
+                        <h6>경고 레벨: <span id="modal-alarm-level"></span></h6>
+                        <p id="modal-alarm-message"></p>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <strong>현재 값:</strong>
+                            <ul class="list-unstyled">
+                                <li>온도: <span id="modal-temp"></span>°C</li>
+                                <li>습도: <span id="modal-humidity"></span>%</li>
+                                <li>표면온도: <span id="modal-surface-temp"></span>°C</li>
+                                <li>부하전류: <span id="modal-load-current"></span>A</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>계산 결과:</strong>
+                            <ul class="list-unstyled">
+                                <li>이슬점: <span id="modal-dewpoint"></span>°C</li>
+                                <li>Δdp: <span id="modal-delta-dp"></span>°C</li>
+                                <li>결로확률: <span id="modal-pcond"></span>%</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">확인</button>
+                    <button type="button" class="btn btn-primary" id="acknowledge-alarm">알람 확인</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- 메인 JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>

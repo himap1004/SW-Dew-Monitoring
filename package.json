@@ -1,0 +1,45 @@
+{
+  "name": "electrical-panel-condensation-monitor",
+  "version": "1.0.0",
+  "description": "Real-time electrical panel condensation monitoring and prediction system",
+  "main": "index.html",
+  "scripts": {
+    "start": "python -m http.server 8000",
+    "dev": "python -m http.server 8000",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "condensation",
+    "monitoring",
+    "electrical-panel",
+    "dew-point",
+    "humidity",
+    "temperature",
+    "iot",
+    "sensor",
+    "real-time",
+    "web-app",
+    "bootstrap",
+    "chartjs"
+  ],
+  "author": "AI 바이브 세미나",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/electrical-panel-condensation-monitor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-username/electrical-panel-condensation-monitor/issues"
+  },
+  "homepage": "https://github.com/your-username/electrical-panel-condensation-monitor#readme",
+  "dependencies": {},
+  "devDependencies": {},
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "browserslist": [
+    "> 1%",
+    "last 2 versions",
+    "not dead"
+  ]
+}

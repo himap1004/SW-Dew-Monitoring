@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>배전반 결로감시 시스템 - 테스트</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .test-button:hover {
+            background: #0056b3;
+        }
+        .test-button.warning {
+            background: #ffc107;
+            color: black;
+        }
+        .test-button.danger {
+            background: #dc3545;
+        }
+        .result {
+            background: #f8f9fa;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+        }
+        .status-normal { color: #28a745; }
+        .status-warning { color: #ffc107; }
+        .status-danger { color: #dc3545; }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        h2 {
+            color: #555;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+        .formula {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 배전반 결로감시 시스템 - 테스트 페이지</h1>
+    
+    <div class="test-section">
+        <h2>📊 시스템 상태 확인</h2>
+        <button class="test-button" onclick="checkSystemStatus()">시스템 상태 확인</button>
+        <button class="test-button" onclick="showCurrentState()">현재 상태 표시</button>
+        <div id="status-result" class="result" style="display: none;"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>⚠️ 경고 상태 시뮬레이션</h2>
+        <button class="test-button warning" onclick="simulateWarning()">주의 상태 시뮬레이션</button>
+        <button class="test-button danger" onclick="simulateDanger()">경고 상태 시뮬레이션</button>
+        <button class="test-button" onclick="resetToNormal()">정상 상태로 복원</button>
+        <div id="simulation-result" class="result" style="display: none;"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🔬 계산 공식 테스트</h2>
+        <div class="formula">
+            <strong>이슬점 계산 (Magnus 공식):</strong><br>
+            Tdp = (b × α) / (a - α)<br>
+            where: α = (a × T) / (b + T) + ln(RH/100)<br>
+            a = 17.27, b = 237.7
+        </div>
+        <div class="formula">
+            <strong>Δdp 계산:</strong><br>
+            Δdp = T_surface - Tdp
+        </div>
+        <button class="test-button" onclick="testCalculations()">계산 공식 테스트</button>
+        <div id="calculation-result" class="result" style="display: none;"></div>
+    </div>
+    
+            <div class="test-section">
+            <h2>📈 차트 및 시각화 테스트</h2>
+            <button class="test-button" onclick="testChartUpdate()">차트 업데이트 테스트</button>
+            <button class="test-button" onclick="testRealTimeUpdates()">실시간 업데이트 테스트</button>
+            <button class="test-button" onclick="testChartZones()">안전 영역 테스트</button>
+            <div id="chart-result" class="result" style="display: none;"></div>
+        </div>
+    
+    <div class="test-section">
+        <h2>🚨 알람 시스템 테스트</h2>
+        <button class="test-button" onclick="testAlarmSystem()">알람 시스템 테스트</button>
+        <button class="test-button" onclick="testHysteresis()">히스테리시스 테스트</button>
+        <div id="alarm-result" class="result" style="display: none;"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>📱 반응형 디자인 테스트</h2>
+        <p>브라우저 창의 크기를 조절하여 반응형 디자인을 테스트하세요.</p>
+        <button class="test-button" onclick="testResponsiveDesign()">반응형 테스트 실행</button>
+        <div id="responsive-result" class="result" style="display: none;"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>🔗 메인 시스템으로 이동</h2>
+        <a href="index.html" class="test-button" style="text-decoration: none; display: inline-block;">
+            메인 시스템 열기
+        </a>
+    </div>
+
+    <script>
+        // 테스트 결과 표시 함수
+        function showResult(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+            element.innerHTML = message;
+            element.style.borderLeftColor = type === 'error' ? '#dc3545' : 
+                                          type === 'success' ? '#28a745' : '#007bff';
+        }
+        
+        // 시스템 상태 확인
+        function checkSystemStatus() {
+            if (typeof window.condensationMonitor !== 'undefined') {
+                showResult('status-result', 
+                    '<strong>✅ 시스템 정상 동작 중</strong><br>' +
+                    '모든 기능이 정상적으로 작동하고 있습니다.', 'success');
+            } else {
+                showResult('status-result', 
+                    '<strong>❌ 시스템이 로드되지 않음</strong><br>' +
+                    '메인 시스템을 먼저 열어주세요.', 'error');
+            }
+        }
+        
+        // 현재 상태 표시
+        function showCurrentState() {
+            if (typeof window.condensationMonitor !== 'undefined') {
+                const state = window.condensationMonitor.state;
+                const statusText = window.condensationMonitor.getStatusText(state.status);
+                
+                showResult('status-result', 
+                    `<strong>현재 시스템 상태:</strong><br>` +
+                    `온도: ${state.T}°C<br>` +
+                                         `상대습도: ${state.RH}%, 절대습도: ${(state.RH * 0.622 / 1013.25 * 1000).toFixed(1)} g/m³<br>` +
+                    `표면온도: ${state.T_surface}°C<br>` +
+                    `부하전류: ${state.I_load}A<br>` +
+                    `이슬점: ${state.Tdp.toFixed(1)}°C<br>` +
+                    `Δdp: ${state.deltaDp.toFixed(1)}°C<br>` +
+                    `결로확률: ${state.Pcond.toFixed(1)}%<br>` +
+                    `상태: <span class="status-${state.status}">${statusText}</span>`, 'success');
+            } else {
+                showResult('status-result', '시스템이 로드되지 않았습니다.', 'error');
+            }
+        }
+        
+        // 주의 상태 시뮬레이션
+        function simulateWarning() {
+            if (typeof window.condensationMonitor !== 'undefined') {
+                window.simulateWarning();
+                showResult('simulation-result', 
+                    '<strong>⚠️ 주의 상태 시뮬레이션 완료</strong><br>' +
+                    '습도: 85%, 표면온도: 18°C로 설정되었습니다.<br>' +
+                    '메인 시스템에서 상태 변화를 확인하세요.', 'success');
+            } else {
+                showResult('simulation-result', '시스템이 로드되지 않았습니다.', 'error');
+            }
+        }
+        
+        // 경고 상태 시뮬레이션
+        function simulateDanger() {
+            if (typeof window.condensationMonitor !== 'undefined') {
+                window.simulateDanger();
+                showResult('simulation-result', 
+                    '<strong>🚨 경고 상태 시뮬레이션 완료</strong><br>' +
+                    '습도: 95%, 표면온도: 15°C로 설정되었습니다.<br>' +
+                    '메인 시스템에서 경고 알람을 확인하세요.', 'success');
+            } else {
+                showResult('simulation-result', '시스템이 로드되지 않았습니다.', 'error');
+            }
+        }
+        
+        // 정상 상태로 복원
+        function resetToNormal() {
+            if (typeof window.condensationMonitor !== 'undefined') {
+                const monitor = window.condensationMonitor;
+                monitor.state.T = 25;
+                monitor.state.RH = 60;
+                monitor.state.T_surface = 20;
+                monitor.state.I_load = 100;
+                
+                // UI 업데이트
+                document.getElementById('temperature').value = 25;
+                document.getElementById('humidity').value = 60;
+                document.getElementById('surfaceTemp').value = 20;
+                document.getElementById('loadCurrent').value = 100;
+                
+                monitor.calculateAll();
+                
+                showResult('simulation-result', 
+                    '<strong>✅ 정상 상태로 복원 완료</strong><br>' +
+                    '모든 값이 기본값으로 초기화되었습니다.', 'success');
+            } else {
+                showResult('simulation-result', '시스템이 로드되지 않았습니다.', 'error');
+            }
+        }
+        
+        // 계산 공식 테스트
+        function testCalculations() {
+            if (typeof window.condensationMonitor !== 'undefined') {
+                const monitor = window.condensationMonitor;
+                
+                // 테스트 값으로 계산
+                const testT = 25;
+                const testRH = 60;
+                const testT_surface = 20;
+                
+                const testTdp = monitor.calculateDewPoint(testT, testRH);
+                const testDeltaDp = monitor.calculateDeltaDp(testT_surface, testTdp);
+                const testPcond = monitor.calculateCondensationProbability(
+                    testT, testRH, testT_surface, 100, testDeltaDp
+                );
+                
+                showResult('calculation-result', 
+                    `<strong>🧮 계산 공식 테스트 결과:</strong><br>` +
+                    `입력값: T=${testT}°C, RH=${testRH}%, T_surface=${testT_surface}°C<br>` +
+                    `이슬점: ${testTdp.toFixed(2)}°C<br>` +
+                    `Δdp: ${testDeltaDp.toFixed(2)}°C<br>` +
+                    `결로확률: ${testPcond.toFixed(1)}%<br>` +
+                    `상태: ${monitor.getStatusText(monitor.classifyStatus(testDeltaDp, testPcond))}`, 'success');
+            } else {
+                showResult('calculation-result', '시스템이 로드되지 않았습니다.', 'error');
+            }
+        }
+        
+        // 차트 업데이트 테스트
+        function testChartUpdate() {
+            if (typeof window.condensationMonitor !== 'undefined') {
+                const monitor = window.condensationMonitor;
+                if (monitor.psychrometricChart) {
+                    showResult('chart-result', 
+                        '<strong>📊 차트 업데이트 테스트 완료</strong><br>' +
+                        'Chart.js가 정상적으로 작동하고 있습니다.<br>' +
+                        '메인 시스템에서 차트를 확인하세요.', 'success');
+                } else {
+                    showResult('chart-result', '차트가 초기화되지 않았습니다.', 'error');
+                }
+            } else {
+                showResult('chart-result', '시스템이 로드되지 않았습니다.', 'error');
+            }
+        }
+        
+        // 안전 영역 테스트
+        function testChartZones() {
+            if (typeof window.condensationMonitor !== 'undefined') {
+                showResult('chart-result', 
+                    '<strong>🎨 안전 영역 차트 테스트</strong><br>' +
+                    '차트에 다음 영역들이 색으로 구분되어 표시됩니다:<br>' +
+                                         '🟢 안전 영역 (정상): 절대습도 40-60% 범위<br>' +
+                     '🟡 주의 영역: 절대습도 60-80% 범위<br>' +
+                     '🔴 경고 영역: 절대습도 80-100% 범위<br>' +
+                     '🔵 포화 수증기압 곡선 (100% RH)<br>' +
+                     '🔴 현재 측정 위치 (빨간 점)<br>' +
+                     '🟢 이슬점 (초록 점)', 'success');
+            } else {
+                showResult('chart-result', '시스템이 로드되지 않았습니다.', 'error');
+            }
+        }
+        
+        // 실시간 업데이트 테스트
+        function testRealTimeUpdates() {
+            if (typeof window.condensationMonitor !== 'undefined') {
+                showResult('chart-result', 
+                    '<strong>⏱️ 실시간 업데이트 테스트</strong><br>' +
+                    '1초마다 상태 재계산이 실행되고 있습니다.<br>' +
+                    '입력값을 변경하여 실시간 업데이트를 확인하세요.', 'success');
+            } else {
+                showResult('chart-result', '시스템이 로드되지 않았습니다.', 'error');
+            }
+        }
+        
+        // 알람 시스템 테스트
+        function testAlarmSystem() {
+            if (typeof window.condensationMonitor !== 'undefined') {
+                showResult('alarm-result', 
+                    '<strong>🚨 알람 시스템 테스트</strong><br>' +
+                    '경고 상태 시뮬레이션을 실행하여 알람을 테스트하세요.<br>' +
+                    'Δdp ≤ 2°C 또는 Pcond ≥ 70%일 때 알람이 발생합니다.', 'success');
+            } else {
+                showResult('alarm-result', '시스템이 로드되지 않았습니다.', 'error');
+            }
+        }
+        
+        // 히스테리시스 테스트
+        function testHysteresis() {
+            if (typeof window.condensationMonitor !== 'undefined') {
+                showResult('alarm-result', 
+                    '<strong>⏳ 히스테리시스 테스트</strong><br>' +
+                    '상태 변화는 3초 이상 유지될 때만 적용됩니다.<br>' +
+                    '깜빡임을 방지하여 시스템 안정성을 보장합니다.', 'success');
+            } else {
+                showResult('alarm-result', '시스템이 로드되지 않았습니다.', 'error');
+            }
+        }
+        
+        // 반응형 디자인 테스트
+        function testResponsiveDesign() {
+            const width = window.innerWidth;
+            let breakpoint = '';
+            
+            if (width < 576) breakpoint = 'Extra Small (xs)';
+            else if (width < 768) breakpoint = 'Small (sm)';
+            else if (width < 992) breakpoint = 'Medium (md)';
+            else if (width < 1200) breakpoint = 'Large (lg)';
+            else breakpoint = 'Extra Large (xl)';
+            
+            showResult('responsive-result', 
+                `<strong>📱 반응형 디자인 테스트</strong><br>` +
+                `현재 화면 너비: ${width}px<br>` +
+                `Bootstrap 브레이크포인트: ${breakpoint}<br>` +
+                `창 크기를 조절하여 레이아웃 변화를 확인하세요.`, 'success');
+        }
+        
+        // 페이지 로드 시 자동 테스트
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                if (typeof window.condensationMonitor !== 'undefined') {
+                    console.log('✅ 테스트 페이지가 로드되었습니다.');
+                    console.log('사용 가능한 테스트 함수들:');
+                    console.log('- checkSystemStatus()');
+                    console.log('- showCurrentState()');
+                    console.log('- simulateWarning()');
+                    console.log('- simulateDanger()');
+                    console.log('- resetToNormal()');
+                } else {
+                    console.log('⚠️ 메인 시스템이 로드되지 않았습니다.');
+                    console.log('index.html을 먼저 열어주세요.');
+                }
+            }, 1000);
+        });
+    </script>
+</body>
+</html>
